@@ -1,6 +1,6 @@
 from pathlib import Path
 import pandas as pd
-
+#aaa
 data_dir = Path(__file__).resolve().parent.parent / "data"
 sciezka_wejsciowa = data_dir / "lending_club_clean.csv"
 
