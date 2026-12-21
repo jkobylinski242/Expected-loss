@@ -3,7 +3,7 @@ import pandas as pd
 
 sciezka_wejsciowa = r"C:\Users\konra\.cache\kagglehub\datasets\wordsforthewise\lending-club\versions\3\accepted_2007_to_2018q4.csv\accepted_2007_to_2018Q4.csv"
 sciezka_wyjsciowa = Path(__file__).parent / "lending_club_clean.csv"
-
+#asdasd
 wybrane_kolumny = [
     # Cechy znane w dniu złożenia wniosku
     "loan_amnt",
