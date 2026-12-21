@@ -13,11 +13,39 @@ df["issue_year"] = pd.to_datetime(
 
 # Usunięcie niepotrzebnych kolumn (jeśli istnieją)
 df = df.drop(columns=["loan_status", "term"], errors="ignore")
+df["emp_length"] = (
+    df["emp_length"]
+    .astype("string")
+    .str.strip()
+    .replace({"< 1 year": "0", "10+ years": "10"})
+    .str.extract(r"(\d+)", expand=False)
+    .astype(float)
+)
+df["home_ownership"] = (
+    df["home_ownership"]
+    .astype("string")
+    .str.strip()
+    .replace({"NONE": "OTHER", "ANY": "OTHER"})
+)
+df["ead"] = df["loan_amnt"].astype(float)
+
+
 
 # Podział na zbiory według lat
 train_raw = df[df["issue_year"].isin([2012, 2013])].copy()
 val_raw = df[df["issue_year"] == 2014].copy()
 test_raw = df[df["issue_year"] == 2015].copy()
+
+
+defaults = train_raw[train_raw["target"] == 1].copy()
+ead_def = defaults["funded_amnt"] - defaults["total_rec_prncp"]
+net_rec = defaults["recoveries"] - defaults["collection_recovery_fee"]
+
+
+
+
+
+
 
 # Zapis do folderu data/
 train_raw.to_csv(data_dir / "train_2012_2013.csv", index=False)
