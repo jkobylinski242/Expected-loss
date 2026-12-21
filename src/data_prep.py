@@ -41,10 +41,26 @@ defaults = train_raw[train_raw["target"] == 1].copy()
 ead_def = defaults["funded_amnt"] - defaults["total_rec_prncp"]
 net_rec = defaults["recoveries"] - defaults["collection_recovery_fee"]
 
+valid = ead_def > 0
+lgd_values = (1.0 - net_rec[valid] / ead_def[valid]).clip(0.0, 1.0)
 
+overall_lgd = float(lgd_values.mean())
+lgd_by_grade = lgd_values.groupby(defaults.loc[valid, "grade"]).mean().sort_index()
 
+print(f"\nEmpiryczne LGD (Train ogółem): {overall_lgd:.4f}")
+print("Empiryczne LGD per grade (Train):")
+print(lgd_by_grade.round(4).to_string())
 
+# 2. Dopisanie wyliczonego LGD do wszystkich 3 zbiorów
+for part in (train_raw, val_raw, test_raw):
+    part["lgd_const"] = overall_lgd
+    part["lgd_grade"] = part["grade"].map(lgd_by_grade).fillna(overall_lgd)
 
+# 3. Usunięcie kolumn rozliczeniowych (żeby nie było wycieku danych do modeli PD)
+lgd_cols = ["funded_amnt", "total_rec_prncp", "recoveries", "collection_recovery_fee"]
+train_raw = train_raw.drop(columns=lgd_cols, errors="ignore")
+val_raw = val_raw.drop(columns=lgd_cols, errors="ignore")
+test_raw = test_raw.drop(columns=lgd_cols, errors="ignore")
 
 
 # Zapis do folderu data/
@@ -55,3 +71,4 @@ test_raw.to_csv(data_dir / "test_2015.csv", index=False)
 print(f"train_2012_2013.csv: {train_raw.shape}")
 print(f"val_2014.csv:        {val_raw.shape}")
 print(f"test_2015.csv:       {test_raw.shape}")
+
