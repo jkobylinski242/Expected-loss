@@ -6,6 +6,10 @@ sciezka_wyjsciowa = Path(__file__).parent / "lending_club_clean.csv"
 #asdasd
 wybrane_kolumny = [
     # Cechy znane w dniu złożenia wniosku
+    "funded_amnt",
+    "total_rec_prncp",
+    "recoveries",
+    "collection_recovery_fee",
     "loan_amnt",
     "int_rate",
     "annual_inc",
