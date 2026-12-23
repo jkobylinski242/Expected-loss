@@ -31,11 +31,13 @@ df["ead"] = df["loan_amnt"].astype(float)
 
 
 
-# Podział na zbiory według lat
-train_raw = df[df["issue_year"].isin([2012, 2013])].copy()
-val_raw = df[df["issue_year"] == 2014].copy()
-test_raw = df[df["issue_year"] == 2015].copy()
+# Wyciągnięcie miesiąca z issue_d (jeśli jeszcze go nie ma)
+issue_month = pd.to_datetime(df["issue_d"], format="%b-%Y", errors="coerce").dt.month
 
+# Podział na zbiory według lat i półroczy
+train_raw = df[df["issue_year"].isin([2012, 2013, 2014])].copy()
+val_raw = df[(df["issue_year"] == 2015) & (issue_month <= 6)].copy()
+test_raw = df[(df["issue_year"] == 2015) & (issue_month >= 7)].copy()
 
 defaults = train_raw[train_raw["target"] == 1].copy()
 ead_def = defaults["funded_amnt"] - defaults["total_rec_prncp"]
@@ -64,11 +66,11 @@ test_raw = test_raw.drop(columns=lgd_cols, errors="ignore")
 
 
 # Zapis do folderu data/
-train_raw.to_csv(data_dir / "train_2012_2013.csv", index=False)
-val_raw.to_csv(data_dir / "val_2014.csv", index=False)
-test_raw.to_csv(data_dir / "test_2015.csv", index=False)
+train_raw.to_csv(data_dir / "train_2012_2014.csv", index=False)
+val_raw.to_csv(data_dir / "val_2015_h1.csv", index=False)
+test_raw.to_csv(data_dir / "test_2015_h2.csv", index=False)
 
-print(f"train_2012_2013.csv: {train_raw.shape}")
-print(f"val_2014.csv:        {val_raw.shape}")
-print(f"test_2015.csv:       {test_raw.shape}")
+print(f"train_2012_2014.csv: {train_raw.shape}")
+print(f"val_2015_h1.csv:        {val_raw.shape}")
+print(f"test_2015_h2.csv:       {test_raw.shape}")
 
