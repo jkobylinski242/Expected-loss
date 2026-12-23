@@ -43,8 +43,9 @@ defaults = train_raw[train_raw["target"] == 1].copy()
 ead_def = defaults["funded_amnt"] - defaults["total_rec_prncp"]
 net_rec = defaults["recoveries"] - defaults["collection_recovery_fee"]
 
-valid = ead_def > 0
-lgd_values = (1.0 - net_rec[valid] / ead_def[valid]).clip(0.0, 1.0)
+valid = defaults["funded_amnt"] > 0
+loss = ead_def[valid] - net_rec[valid]
+lgd_values = (loss / defaults.loc[valid, "funded_amnt"]).clip(0.0, 1.0)
 
 overall_lgd = float(lgd_values.mean())
 lgd_by_grade = lgd_values.groupby(defaults.loc[valid, "grade"]).mean().sort_index()

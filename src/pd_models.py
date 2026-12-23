@@ -17,7 +17,6 @@ val_df = pd.read_csv(data_dir / "val_2015_h1.csv", low_memory=False)
 
 NUM_FEATURES = [
     "loan_amnt",
-    "int_rate",
     "annual_inc",
     "dti",
     "fico_range_low",
@@ -45,12 +44,6 @@ y_val = val_df["target"].copy()
 print("X_train:", X_train.shape, "| y_train:", y_train.shape)
 print("X_val:  ", X_val.shape, "| y_val:  ", y_val.shape)
 
-# Zapis do folderu data/
-#X_train.to_csv(data_dir / "X_train.csv", index=False)
-#y_train.to_csv(data_dir / "y_train.csv", index=False)
-#X_val.to_csv(data_dir / "X_val.csv", index=False)
-#y_val.to_csv(data_dir / "y_val.csv", index=False)
-
 # 1. Logarytm dochodu (zmniejsza skośność rozkładu pod regresję logistyczną)
 X_train["annual_inc"] = np.log1p(X_train["annual_inc"].clip(lower=0))
 X_val["annual_inc"] = np.log1p(X_val["annual_inc"].clip(lower=0))
@@ -73,7 +66,7 @@ for col in ["revol_util", "dti"]:
 preprocessor = ColumnTransformer(
     transformers=[
         ("num", StandardScaler(), NUM_FEATURES),
-        ("cat", OneHotEncoder(handle_unknown="ignore", drop="first"), CAT_FEATURES),
+        ("cat", OneHotEncoder(handle_unknown="ignore"), CAT_FEATURES),
     ]
 )
 
