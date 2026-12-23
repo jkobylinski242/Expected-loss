@@ -12,8 +12,8 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 data_dir = Path(__file__).resolve().parent.parent / "data"
 
-train_df = pd.read_csv(data_dir / "train_2012_2013.csv", low_memory=False)
-val_df = pd.read_csv(data_dir / "val_2014.csv", low_memory=False)
+train_df = pd.read_csv(data_dir / "train_2012_2014.csv", low_memory=False)
+val_df = pd.read_csv(data_dir / "val_2015_h1.csv", low_memory=False)
 
 NUM_FEATURES = [
     "loan_amnt",
@@ -94,7 +94,7 @@ fpr, tpr, _ = roc_curve(y_val, pd_val_logit)
 ks = float((tpr - fpr).max())
 brier = brier_score_loss(y_val, pd_val_logit)
 #chuj wie o co chodzi tu bo jeszcze nie wczytywalem sie jakos ale chyba po prostu jakies wspolczynniki kredytowe
-print("\n=== Regresja Logistyczna (Val 2014) ===")
+print("\n=== Regresja Logistyczna (Val 2015_h1) ===")
 print(f"ROC AUC:     {auc:.4f}")
 print(f"Gini:        {gini:.4f}")
 print(f"KS:          {ks:.4f}")
