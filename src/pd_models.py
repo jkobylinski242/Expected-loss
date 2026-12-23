@@ -6,7 +6,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import brier_score_loss, roc_auc_score, roc_curve
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
-
+from xgboost import XGBClassifier
 
 
 
@@ -100,3 +100,65 @@ coefs = logit_model.named_steps["clf"].coef_[0]
 print("Liczba kolumn po transformacji:", len(feature_names))
 for name, beta in zip(feature_names, coefs):
     print(f"{name:35s} : {beta:+.4f}")
+
+
+# 6. XGBoost z ograniczeniami monotoniczności (bez int_rate)
+# +1 = wyższa wartość cechy -> wyższe (lub równe) PD
+# -1 = wyższa wartość cechy -> niższe (lub równe) PD
+#  0 = brak narzuconego kierunku
+num_constraints = {
+    "loan_amnt": 0,
+    "annual_inc": -1,
+    "dti": 1,
+    "fico_range_low": -1,
+    "emp_length": 0,
+    "revol_util": 1,
+    "open_acc": 0,
+    "pub_rec": 1,
+    "inq_last_6mths": 1,
+    "total_acc": 0,
+}
+
+# Kolejność w macierzy wyjściowej z ColumnTransformer:
+# najpierw NUM_FEATURES, potem wszystkie kolumny z OneHotEncoder
+ohe = logit_model.named_steps["prep"].named_transformers_["cat"]
+cat_out_count = len(ohe.get_feature_names_out(CAT_FEATURES))
+monotone_constraints = tuple(
+    [num_constraints[c] for c in NUM_FEATURES] + [0] * cat_out_count
+)
+
+xgb_model = Pipeline(
+    steps=[
+        ("prep", preprocessor),
+        (
+            "clf",
+            XGBClassifier(
+                n_estimators=300,
+                max_depth=4,
+                learning_rate=0.05,
+                subsample=0.8,
+                colsample_bytree=0.8,
+                monotone_constraints=monotone_constraints,
+                eval_metric="logloss",
+                random_state=42,
+                n_jobs=-1,
+            ),
+        ),
+    ]
+)
+
+xgb_model.fit(X_train, y_train)
+pd_val_xgb = xgb_model.predict_proba(X_val)[:, 1]
+
+auc_x = roc_auc_score(y_val, pd_val_xgb)
+gini_x = 2 * auc_x - 1
+fpr_x, tpr_x, _ = roc_curve(y_val, pd_val_xgb)
+ks_x = float((tpr_x - fpr_x).max())
+brier_x = brier_score_loss(y_val, pd_val_xgb)
+
+print("\n=== XGBoost (Monotonic, Val 2015 H1) ===")
+print(f"ROC AUC:     {auc_x:.4f}")
+print(f"Gini:        {gini_x:.4f}")
+print(f"KS:          {ks_x:.4f}")
+print(f"Brier Score: {brier_x:.4f}")
+print(f"Średnie PD:  {pd_val_xgb.mean():.4f} | Rzeczywisty DR: {y_val.mean():.4f}")
